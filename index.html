@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard TI – Gestión de Tickets</title>
+<style>
+  :root {
+    --azul: #1A56DB;
+    --azul-dark: #0D47A1;
+    --verde: #0F9D58;
+    --rojo: #DB4437;
+    --amarillo: #F9AB00;
+    --naranja: #FF6D00;
+    --gris: #5F6368;
+    --bg: #F1F3F4;
+    --card: #FFFFFF;
+    --border: #DADCE0;
+    --text: #202124;
+    --text2: #5F6368;
+    --font: 'Google Sans', 'Segoe UI', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--azul);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-logo { font-size: 20px; }
+  .topbar h1 { font-size: 17px; font-weight: 500; letter-spacing: .3px; }
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .sync-btn {
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.3);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background .2s;
+  }
+  .sync-btn:hover { background: rgba(255,255,255,.25); }
+  .last-sync { font-size: 12px; opacity: .75; }
+
+  /* ── SETUP BANNER ── */
+  .setup-banner {
+    background: #FFF8E1;
+    border-left: 4px solid var(--amarillo);
+    padding: 14px 24px;
+    font-size: 13px;
+    color: #5D4037;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .setup-banner b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .setup-banner code {
+    background: #FFF3E0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: monospace;
+  }
+  .setup-banner input {
+    margin-top: 8px;
+    width: 100%;
+    max-width: 520px;
+    padding: 7px 12px;
+    border: 1px solid #FFA000;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: var(--font);
+  }
+  .setup-banner button {
+    margin-top: 8px;
+    padding: 7px 16px;
+    background: var(--amarillo);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+
+  /* ── LAYOUT ── */
+  .main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 10px 20px;
+    font-size: 14px;
+    color: var(--text2);
+    border: none; background: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: color .15s;
+  }
+  .tab:hover { color: var(--azul); }
+  .tab.active { color: var(--azul); border-bottom-color: var(--azul); font-weight: 500; }
+
+  /* ── KPIS ── */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .kpi {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 18px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    border-top: 4px solid var(--c, var(--azul));
+  }
+  .kpi-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+  .kpi-val { font-size: 28px; font-weight: 600; color: var(--c, var(--azul)); line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+  /* ── GRID 2 cols ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media(max-width:700px){ .grid2 { grid-template-columns: 1fr; } }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { font-size: 14px; font-weight: 500; }
+  .card-head span { font-size: 12px; color: var(--text2); }
+
+  /* ── FILTERS ── */
+  .filters { display: flex; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center; }
+  .filters input, .filters select {
+    font-size: 13px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    outline: none;
+  }
+  .filters input:focus, .filters select:focus { border-color: var(--azul); }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    padding: 10px 14px; text-align: left;
+    font-size: 11px; font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase; letter-spacing: .6px;
+    border-bottom: 1px solid var(--border);
+    background: #FAFAFA;
+    white-space: nowrap;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #F8F9FA; }
+
+  /* ── BADGES ── */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .b-abierto    { background: #FFF3E0; color: #E65100; }
+  .b-progreso   { background: #E3F2FD; color: #0D47A1; }
+  .b-cerrado    { background: #E8F5E9; color: #1B5E20; }
+  .b-pendiente  { background: #F3E5F5; color: #4A148C; }
+  .b-cancelado  { background: #FAFAFA; color: #5F6368; }
+  .b-critica    { background: #FFEBEE; color: #B71C1C; }
+  .b-alta       { background: #FFF3E0; color: #E65100; }
+  .b-media      { background: #E3F2FD; color: #0D47A1; }
+  .b-baja       { background: #E8F5E9; color: #1B5E20; }
+  .b-activo     { background: #E8F5E9; color: #1B5E20; }
+  .b-mant       { background: #FFF3E0; color: #E65100; }
+  .b-baja-activo{ background: #FFEBEE; color: #B71C1C; }
+
+  /* ── BARS ── */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-size: 12px; color: var(--text2); width: 120px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { flex: 1; background: var(--border); border-radius: 99px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
+  .bar-num { font-size: 12px; font-weight: 600; min-width: 22px; text-align: right; }
+
+  /* ── PANEL ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── EMPTY ── */
+  .empty { padding: 36px; text-align: center; color: var(--text2); font-size: 14px; }
+
+  /* ── SPINNER ── */
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── FOOTER ── */
+  footer { text-align: center; padding: 24px; font-size: 12px; color: var(--text2); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="topbar-logo">🎫</span>
+    <h1>Gestión TI – Dashboard</h1>
+  </div>
+  <div class="topbar-right">
+    <span class="last-sync" id="last-sync">Sin sincronizar</span>
+    <button class="sync-btn" onclick="cargarDatos()">
+      <span id="sync-spinner" style="display:none" class="spinner"></span>
+      Sincronizar
+    </button>
+  </div>
+</div>
+
+<!-- BANNER DE CONFIGURACIÓN -->
+<div class="setup-banner" id="setup-banner">
+  <div style="font-size:20px;flex-shrink:0">⚙️</div>
+  <div style="flex:1">
+    <b>Configuración inicial – conecta tu Google Sheet</b>
+    Pega el ID de tu Google Sheet (lo encuentras en la URL: <code>docs.google.com/spreadsheets/d/<b>ID_AQUI</b>/edit</code>)
+    y asegúrate de que el Sheet esté publicado como CSV (<b>Archivo → Compartir → Publicar en la web → CSV</b>).
+    <br>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input type="text" id="sheet-id-input" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms" style="flex:1">
+      <button onclick="guardarSheetId()">Conectar</button>
+    </div>
+    <div style="margin-top:8px;font-size:12px;opacity:.7">
+      💡 El ID persiste en tu navegador. Una vez conectado, el dashboard se actualiza automáticamente.
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="tab" onclick="switchTab('tickets')">🎫 Tickets</button>
+    <button class="tab" onclick="switchTab('activos')">🖥️ Activos</button>
+    <button class="tab" onclick="switchTab('tecnicos')">👤 Técnicos</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="panel-dashboard" class="panel active">
+    <div class="kpis" id="kpis">
+      <div class="kpi" style="--c:var(--azul)"><div class="kpi-label">Total tickets</div><div class="kpi-val" id="k-total">—</div><div class="kpi-sub">Todos los registros</div></div>
+      <div class="kpi" style="--c:var(--naranja)"><div class="kpi-label">Abiertos</div><div class="kpi-val" id="k-abiertos">—</div><div class="kpi-sub">Requieren atención</div></div>
+      <div class="kpi" style="--c:var(--azul-dark)"><div class="kpi-label">En progreso</div><div class="kpi-val" id="k-progreso">—</div><div class="kpi-sub">Siendo atendidos</div></div>
+      <div class="kpi" style="--c:var(--verde)"><div class="kpi-label">Cerrados</div><div class="kpi-val" id="k-cerrados">—</div><div class="kpi-sub">Resueltos</div></div>
+      <div class="kpi" style="--c:var(--rojo)"><div class="kpi-label">Críticos</div><div class="kpi-val" id="k-criticos">—</div><div class="kpi-sub">Prioridad máxima</div></div>
+      <div class="kpi" style="--c:var(--gris)"><div class="kpi-label">Activos TI</div><div class="kpi-val" id="k-activos">—</div><div class="kpi-sub">En inventario</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Tickets por categoría</h2></div>
+        <div style="padding:16px 18px" id="chart-cat"><div class="empty">Sincroniza para ver datos</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Tickets por técnico</h2></div>
+        <div style="padding:16px 18px" id="chart-tec"><div class="empty">Sincroniza para ver datos</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Últimos 5 tickets abiertos</h2></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Solicitante</th><th>Categoría</th><th>Prioridad</th><th>Asignado</th><th>Estado</th></tr></thead>
+        <tbody id="tbody-recientes"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- TICKETS -->
+  <div id="panel-tickets" class="panel">
+    <div class="card">
+      <div class="card-head">
+        <h2>Todos los tickets</h2>
+        <span id="count-tickets">—</span>
+      </div>
+      <div class="filters">
+        <input type="text" placeholder="🔍 Buscar..." id="search-t" oninput="renderTickets()" style="width:160px">
+        <select id="fil-estado" onchange="renderTickets()">
+          <option value="">Todos los estados</option>
+          <option>Abierto</option><option>En Progreso</option>
+          <option>Pendiente</option><option>Cerrado</option><option>Cancelado</option>
+        </select>
+        <select id="fil-pri" onchange="renderTickets()">
+          <option value="">Todas las prioridades</option>
+          <option>Crítica</option><option>Alta</option><option>Media</option><option>Baja</option>
+        </select>
+        <select id="fil-cat" onchange="renderTickets()">
+          <option value="">Todas las categorías</option>
+          <option>Hardware</option><option>Software</option><option>Red/Conectividad</option>
+          <option>Impresoras</option><option>Seguridad</option><option>Telefonía</option><option>Otro</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Fecha</th><th>Solicitante</th><th>Área</th><th>Categoría</th><th>Prioridad</th><th>Asignado</th><th>Estado</th></tr></thead>
+        <tbody id="tbody-tickets"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ACTIVOS -->
+  <div id="panel-activos" class="panel">
+    <div class="card">
+      <div class="card-head"><h2>Inventario de activos</h2><span id="count-activos">—</span></div>
+      <div class="filters">
+        <input type="text" placeholder="🔍 Buscar activo..." id="search-a" oninput="renderActivos()" style="width:160px">
+        <select id="fil-tipo-a" onchange="renderActivos()">
+          <option value="">Todos los tipos</option>
+          <option>Laptop</option><option>Desktop</option><option>Impresora</option>
+          <option>Monitor</option><option>Switch</option><option>Servidor</option>
+        </select>
+        <select id="fil-est-a" onchange="renderActivos()">
+          <option value="">Todos los estados</option>
+          <option>Activo</option><option>En Mantenimiento</option><option>Dado de Baja</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Tipo</th><th>Marca</th><th>Modelo</th><th>Usuario</th><th>Área</th><th>Estado</th><th>Garantía hasta</th></tr></thead>
+        <tbody id="tbody-activos"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- TÉCNICOS -->
+  <div id="panel-tecnicos" class="panel">
+    <div id="cards-tecnicos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px"></div>
+  </div>
+</div>
+
+<footer>Dashboard TI · Conectado a Google Sheets vía AppSheet · <span id="footer-year"></span></footer>
+
+<script>
+document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+// ── Estado global ──────────────────────────────────────────────
+let DATA = { tickets: [], activos: [], tecnicos: [] };
+let SHEET_ID = localStorage.getItem('gestion_ti_sheet_id') || '';
+
+// Mostrar/ocultar banner setup
+function checkBanner() {
+  document.getElementById('setup-banner').style.display = SHEET_ID ? 'none' : 'flex';
+  if (SHEET_ID) document.getElementById('sheet-id-input').value = SHEET_ID;
+}
+checkBanner();
+
+function guardarSheetId() {
+  const val = document.getElementById('sheet-id-input').value.trim();
+  if (!val) return alert('Ingresa el ID del Sheet');
+  SHEET_ID = val;
+  localStorage.setItem('gestion_ti_sheet_id', val);
+  checkBanner();
+  cargarDatos();
+}
+
+// ── Carga de datos desde Google Sheets CSV público ─────────────
+function csvToObjects(csv) {
+  const lines = csv.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.replace(/\r/g,'').trim());
+  return lines.slice(1).map(line => {
+    const vals = [];
+    let cur = ''; let inq = false;
+    for (let ch of line) {
+      if (ch === '"') { inq = !inq; }
+      else if (ch === ',' && !inq) { vals.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    vals.push(cur.replace(/\r/g,'').trim());
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i] || '');
+    return obj;
+  });
+}
+
+async function fetchSheet(gid) {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('No se pudo obtener el Sheet. ¿Está publicado como CSV?');
+  return csvToObjects(await res.text());
+}
+
+async function cargarDatos() {
+  if (!SHEET_ID) { alert('Primero configura el ID de tu Google Sheet arriba.'); return; }
+  const btn = document.querySelector('.sync-btn');
+  const sp = document.getElementById('sync-spinner');
+  btn.disabled = true; sp.style.display = 'inline-block';
+
+  try {
+    // GIDs por defecto (la primera hoja=0, segunda=hoja 2, etc.)
+    // El usuario debe ajustar estos GIDs si cambia el orden de hojas.
+    const [tickets, activos, tecnicos] = await Promise.all([
+      fetchSheet(0),   // Tickets
+      fetchSheet(1),   // Activos
+      fetchSheet(2),   // Tecnicos
+    ]);
+    DATA.tickets  = tickets;
+    DATA.activos  = activos;
+    DATA.tecnicos = tecnicos;
+
+    renderDashboard();
+    renderTickets();
+    renderActivos();
+    renderTecnicos();
+
+    const now = new Date();
+    document.getElementById('last-sync').textContent =
+      `Actualizado ${now.toLocaleTimeString('es-CO', {hour:'2-digit',minute:'2-digit'})}`;
+  } catch(e) {
+    alert('Error al sincronizar: ' + e.message + '\n\nVerifica que el Sheet esté publicado en: Archivo → Compartir → Publicar en la web → CSV');
+  } finally {
+    btn.disabled = false; sp.style.display = 'none';
+  }
+}
+
+// ── Tabs ──────────────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((b,i) => {
+    b.classList.toggle('active', ['dashboard','tickets','activos','tecnicos'][i] === t);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+}
+
+// ── Badges ────────────────────────────────────────────────────
+function estadoBadge(e) {
+  const m = {Abierto:'b-abierto','En Progreso':'b-progreso',Cerrado:'b-cerrado',Pendiente:'b-pendiente',Cancelado:'b-cancelado'};
+  return `<span class="badge ${m[e]||'b-pendiente'}">${e||'—'}</span>`;
+}
+function priBadge(p) {
+  const m = {Crítica:'b-critica',Alta:'b-alta',Media:'b-media',Baja:'b-baja'};
+  return `<span class="badge ${m[p]||'b-media'}">${p||'—'}</span>`;
+}
+function actBadge(s) {
+  const m = {Activo:'b-activo','En Mantenimiento':'b-mant','Dado de Baja':'b-baja-activo'};
+  return `<span class="badge ${m[s]||'b-activo'}">${s||'—'}</span>`;
+}
+
+// ── Dashboard ─────────────────────────────────────────────────
+function renderDashboard() {
+  const t = DATA.tickets;
+  const a = DATA.activos;
+  document.getElementById('k-total').textContent    = t.length;
+  document.getElementById('k-abiertos').textContent = t.filter(x=>x.Estado==='Abierto').length;
+  document.getElementById('k-progreso').textContent = t.filter(x=>x.Estado==='En Progreso').length;
+  document.getElementById('k-cerrados').textContent = t.filter(x=>x.Estado==='Cerrado').length;
+  document.getElementById('k-criticos').textContent = t.filter(x=>x.Prioridad==='Crítica').length;
+  document.getElementById('k-activos').textContent  = a.length;
+
+  // Chart categorías
+  const cats = ['Hardware','Software','Red/Conectividad','Impresoras','Seguridad','Telefonía','Otro'];
+  const catVals = cats.map(c => t.filter(x=>x.Categoria===c).length);
+  const maxC = Math.max(...catVals, 1);
+  const colors = ['#1A56DB','#0F9D58','#DB4437','#F9AB00','#AB47BC','#26A69A','#78909C'];
+  document.getElementById('chart-cat').innerHTML =
+    cats.map((c,i)=>`<div class="bar-row">
+      <span class="bar-label">${c}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(catVals[i]/maxC*100)}%;background:${colors[i]}"></div></div>
+      <span class="bar-num" style="color:${colors[i]}">${catVals[i]}</span>
+    </div>`).join('');
+
+  // Chart técnicos
+  const tecs = [...new Set(t.map(x=>x.AsignadoA).filter(Boolean))];
+  const tecVals = tecs.map(tc => t.filter(x=>x.AsignadoA===tc).length);
+  const maxT = Math.max(...tecVals, 1);
+  document.getElementById('chart-tec').innerHTML =
+    tecs.map((tc,i)=>`<div class="bar-row">
+      <span class="bar-label">${tc}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(tecVals[i]/maxT*100)}%;background:#1A56DB"></div></div>
+      <span class="bar-num" style="color:#1A56DB">${tecVals[i]}</span>
+    </div>`).join('') || '<div class="empty">Sin datos</div>';
+
+  // Últimos tickets abiertos
+  const recientes = t.filter(x=>x.Estado!=='Cerrado').slice(0,5);
+  document.getElementById('tbody-recientes').innerHTML =
+    recientes.length
+    ? recientes.map(x=>`<tr>
+        <td><b>${x.TicketID}</b></td>
+        <td>${x.Solicitante}</td>
+        <td>${x.Categoria}</td>
+        <td>${priBadge(x.Prioridad)}</td>
+        <td>${x.AsignadoA||'Sin asignar'}</td>
+        <td>${estadoBadge(x.Estado)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" class="empty">Sin tickets abiertos</td></tr>';
+}
+
+// ── Tickets ───────────────────────────────────────────────────
+function renderTickets() {
+  const q = (document.getElementById('search-t').value||'').toLowerCase();
+  const est = document.getElementById('fil-estado').value;
+  const pri = document.getElementById('fil-pri').value;
+  const cat = document.getElementById('fil-cat').value;
+  const f = DATA.tickets.filter(t =>
+    (!q || (t.TicketID+t.Solicitante+t.Descripcion+t.Categoria).toLowerCase().includes(q)) &&
+    (!est || t.Estado === est) &&
+    (!pri || t.Prioridad === pri) &&
+    (!cat || t.Categoria === cat)
+  );
+  document.getElementById('count-tickets').textContent = `${f.length} registros`;
+  document.getElementById('tbody-tickets').innerHTML =
+    f.length
+    ? f.map(t=>`<tr>
+        <td><b>${t.TicketID}</b></td>
+        <td>${t.FechaApertura}</td>
+        <td>${t.Solicitante}</td>
+        <td>${t.Area}</td>
+        <td>${t.Categoria}</td>
+        <td>${priBadge(t.Prioridad)}</td>
+        <td>${t.AsignadoA||'Sin asignar'}</td>
+        <td>${estadoBadge(t.Estado)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="8" class="empty">Sin resultados</td></tr>';
+}
+
+// ── Activos ───────────────────────────────────────────────────
+function renderActivos() {
+  const q = (document.getElementById('search-a').value||'').toLowerCase();
+  const tipo = document.getElementById('fil-tipo-a').value;
+  const est = document.getElementById('fil-est-a').value;
+  const hoy = new Date();
+  const f = DATA.activos.filter(a =>
+    (!q || (a.ActivoID+a.Modelo+a.UsuarioAsignado+a.Marca).toLowerCase().includes(q)) &&
+    (!tipo || a.Tipo === tipo) &&
+    (!est || a.Estado === est)
+  );
+  document.getElementById('count-activos').textContent = `${f.length} activos`;
+  document.getElementById('tbody-activos').innerHTML =
+    f.length
+    ? f.map(a=>{
+        const g = new Date(a.GarantiaHasta);
+        const gOk = g > hoy;
+        return `<tr>
+          <td><b>${a.ActivoID}</b></td>
+          <td>${a.Tipo}</td>
+          <td>${a.Marca}</td>
+          <td>${a.Modelo}</td>
+          <td>${a.UsuarioAsignado}</td>
+          <td>${a.Area}</td>
+          <td>${actBadge(a.Estado)}</td>
+          <td style="color:${gOk?'#1B5E20':'#B71C1C'};font-weight:${gOk?'400':'600'}">${a.GarantiaHasta||'—'}</td>
+        </tr>`;}).join('')
+    : '<tr><td colspan="8" class="empty">Sin resultados</td></tr>';
+}
+
+// ── Técnicos ──────────────────────────────────────────────────
+function renderTecnicos() {
+  const tecs = DATA.tecnicos;
+  if (!tecs.length) {
+    document.getElementById('cards-tecnicos').innerHTML = '<div class="empty" style="grid-column:1/-1">Sin técnicos cargados</div>';
+    return;
+  }
+  const colors = ['#1A56DB','#0F9D58','#DB4437','#F9AB00','#AB47BC','#26A69A'];
+  document.getElementById('cards-tecnicos').innerHTML = tecs.map((tec,i) => {
+    const c = colors[i % colors.length];
+    const initials = (tec.Nombre||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const ticketsAsig = DATA.tickets.filter(t=>t.AsignadoA===tec.Nombre).length;
+    const abiertos = DATA.tickets.filter(t=>t.AsignadoA===tec.Nombre && t.Estado!=='Cerrado').length;
+    return `<div class="card" style="margin-bottom:0">
+      <div style="padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center">
+        <div style="width:52px;height:52px;border-radius:50%;background:${c}22;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:${c};margin-bottom:12px">${initials}</div>
+        <div style="font-weight:500;font-size:15px;margin-bottom:2px">${tec.Nombre||'—'}</div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:12px">${tec.Especialidad||'Soporte General'}</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
+          <span class="badge" style="background:${c}15;color:${c}">🕐 ${tec.Turno||'—'}</span>
+          <span class="badge ${tec.Estado==='Activo'?'b-activo':'b-mant'}">${tec.Estado||'—'}</span>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:12px;width:100%;display:flex;justify-content:space-around">
+          <div><div style="font-size:20px;font-weight:600;color:${c}">${ticketsAsig}</div><div style="font-size:11px;color:var(--text2)">Total tickets</div></div>
+          <div><div style="font-size:20px;font-weight:600;color:${abiertos>0?'#E65100':'#1B5E20'}">${abiertos}</div><div style="font-size:11px;color:var(--text2)">Pendientes</div></div>
+        </div>
+        ${tec.Telefono ? `<div style="margin-top:10px;font-size:12px;color:var(--text2)">📞 ${tec.Telefono}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Auto-sync si ya hay Sheet ID
+if (SHEET_ID) cargarDatos();
+</script>
+</body>
+</html>
